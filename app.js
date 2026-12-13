@@ -127,23 +127,13 @@ function markRead(ids) {
   try { const r = readSet(); ids.forEach(i => r.add(i)); localStorage.setItem('aoto_read', JSON.stringify([...r].slice(-200))); } catch (e) { /* 保存できない端末では何もしない */ }
 }
 
-// 受講料の案内(未払いはオレンジ、次回が支払い日は青)
-function feeNotice(st, next) {
-  const d = st.due;
-  if (!d) return '';
-  const kids = st.cls === '子ども';
-  const what = kids ? d.label.replace('月謝', '受講料') : `受講料(${esc(d.label)} ${yen(d.amount)})`;
-  if (d.overdue) {
-    return `<div class="fee warn"><b>${what}のお支払いが確認できていません。</b>次回お持ちください。${kids ? `(${yen(d.amount)})` : ''}<small>行き違いの場合はご容赦ください。</small></div>`;
-  }
-  if (next && d.date === next.date) {
-    return `<div class="fee">次回、${kids ? `${what} ${yen(d.amount)}` : `受講料 ${yen(d.amount)}(${esc(d.label)})`}をお持ちください。</div>`;
-  }
-  return '';
+// 受講料の案内(先生が「未納」を押した人にだけ出る)
+function feeNotice(st) {
+  return st.unpaid ? '<div class="fee warn"><b>受講料のお支払いが確認できていません。</b>次回お持ちください。<small>行き違いの場合はご容赦ください。</small></div>' : '';
 }
 
-function noticeBox(st, next) {
-  const fee = feeNotice(st, next);
+function noticeBox(st) {
+  const fee = feeNotice(st);
   const list = S.me.notices || [];
   if (!fee && !list.length) return '';
   const read = readSet();
@@ -184,7 +174,7 @@ function homeView(st) {
     <div class="rule"></div><div class="row2"><div>${time(next)}</div><div class="dim">${esc(st.cls)}クラス</div></div>`
     : `<div style="font-size:15px">次のレッスン日はまだお知らせしていません</div>`}
   </div>
-  ${noticeBox(st, next)}
+  ${noticeBox(st)}
   <nav class="menu">
     <a href="#lessons"><span class="no">01</span><span class="t">レッスン日</span>${I.arrow}</a>
     <a href="#absence"><span class="no">02</span><span class="t">欠席連絡</span>${I.arrow}</a>
@@ -211,9 +201,8 @@ function lessonRow(st, r) {
     return `<div class="item gone"><div class="d"><b>${dd(r.date)}</b><span>${dow(r.date)}</span></div>
     <div class="body"><div class="st">当日のご欠席</div><div class="sm">次回に回す対象外です</div></div></div>`;
   }
-  const payHere = st.due && st.due.date === r.date ? `受講料 ${yen(st.due.amount)}(${esc(st.due.label)})` : time(r);
   return `<div class="item"><div class="d"><b>${dd(r.date)}</b><span>${dow(r.date)}</span></div>
-  <div class="body"><div class="st">出席予定</div><div class="sm">${payHere}</div></div>
+  <div class="body"><div class="st">出席予定</div><div class="sm">${time(r)}</div></div>
   <a class="sbtn out" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="#absence/${r.date}">欠席連絡</a></div>`;
 }
 
@@ -548,30 +537,26 @@ async function renderStaff(name, arg) {
 function staffDayView(d) {
   const all = d.groups.flatMap(g => g.students);
   const absent = all.filter(s => s.absent);
-  const unpaid = all.filter(s => !s.absent && s.due);
+  const unpaid = all.filter(s => s.unpaid);
   return `
   <div class="daynav"><div><div class="eyebrow">${d.date === d.today ? 'TODAY' : 'LESSON'} ・ ${d.groups.map(g => esc(g.cls)).join('・') || 'レッスンなし'}</div>
   <div class="bigdate" style="margin-top:6px"><b>${md(d.date)}</b><span>${dow(d.date)}</span></div></div>
   <div style="display:flex;gap:6px"><button data-act="day" data-date="${d.prev}" ${d.prev ? '' : 'disabled'} aria-label="前のレッスン日">‹</button><button data-act="day" data-date="${d.next}" ${d.next ? '' : 'disabled'} aria-label="次のレッスン日">›</button></div></div>
-  <div class="stats"><div><small>出席予定</small><b>${all.length - absent.length}</b></div><div><small>欠席</small><b>${absent.length}</b></div><div><small>受講料 受取待ち</small><b class="w">${unpaid.length}</b></div></div>
+  <div class="stats"><div><small>出席予定</small><b>${all.length - absent.length}</b></div><div><small>欠席</small><b>${absent.length}</b></div><div><small>受講料 未納</small><b class="w">${unpaid.length}</b></div></div>
   ${d.groups.map(g => `<div class="grouphead"><b>${esc(g.cls)}クラス</b><span>${time(g.lesson)}${g.cls === '子ども' && g.lesson.title ? ' ・ ' + esc(g.lesson.title) : ''}</span></div>
-  <div class="list">${g.students.length ? g.students.map(s => staffRow(s, d.date, g.cls)).join('') : '<div class="empty">在籍の生徒がいません</div>'}</div>`).join('')
+  <div class="list">${g.students.length ? g.students.map(s => staffRow(s, d.date)).join('') : '<div class="empty">在籍の生徒がいません</div>'}</div>`).join('')
   || '<div class="note">この日はレッスンがありません。</div>'}
   <div style="height:24px"></div>`;
 }
 
-function staffRow(s, date, cls) {
+function staffRow(s, date) {
+  const pay = `<button class="sbtn ${s.unpaid ? 'unpaid' : 'out'}" data-act="unpaid" data-id="${s.id}" data-date="${date}" aria-pressed="${!!s.unpaid}">未納</button>`;
   if (s.absent) {
     return `<div class="item gone"><div class="body"><div class="name" style="text-decoration:line-through">${esc(s.name)}</div>
-    <div class="sm">${s.absent === '前日まで' ? '欠席連絡(前日まで)・1回分を次回へ' : '当日欠席・次回に回す対象外'}</div></div><div style="font-size:12px;font-weight:600">欠席</div></div>`;
+    <div class="sm">${s.absent === '前日まで' ? '欠席連絡(前日まで)・1回分を次回へ' : '当日欠席・次回に回す対象外'}</div></div><div class="btns" style="align-items:center"><span style="font-size:12px;font-weight:600">欠席</span>${pay}</div></div>`;
   }
-  let right;
-  if (s.paid) right = `<div class="paid">${I.check}${esc(s.paid)}</div>`;
-  else if (s.due && cls === '子ども') right = `<div class="btns"><button class="sbtn" data-act="receive" data-id="${s.id}" data-date="${date}">${yen(s.due.amount)} 受取</button>${s.due.count > 1 ? `<button class="sbtn out" data-act="receive" data-id="${s.id}" data-date="${date}" data-kind="1回">1回</button>` : ''}</div>`;
-  else if (s.due) right = `<div class="btns"><button class="sbtn" data-act="receive" data-id="${s.id}" data-date="${date}" data-kind="2回セット">2回 受取</button><button class="sbtn out" data-act="receive" data-id="${s.id}" data-date="${date}" data-kind="1回">1回</button></div>`;
-  else right = `<button class="sbtn txt" data-act="sameday" data-id="${s.id}" data-date="${date}">当日欠席</button>`;
-  const sm = s.due ? `${s.due.overdue ? '<b style="color:var(--warn)">未受領あり</b> ・ ' : ''}${esc(s.due.label)} ${yen(s.due.amount)}` : '受講料 受取済み';
-  return `<div class="item"><div class="body"><div class="name">${esc(s.name)}</div><div class="sm">${sm}</div></div>${right}</div>`;
+  return `<div class="item"><div class="body"><div class="name">${esc(s.name)}</div></div>
+  <div class="btns"><button class="sbtn txt" data-act="sameday" data-id="${s.id}" data-date="${date}">当日欠席</button>${pay}</div></div>`;
 }
 
 function quotaLine(q, n) {
@@ -592,12 +577,12 @@ function staffMsgView() {
     : `<div class="pad" style="margin-top:12px"><button class="btn" type="submit" name="go" value="preview">文面を確認する</button></div>`}
   </form>` : `<p class="note">スプレッドシートの「レッスン日」に、これからのレッスン日を入れてください。</p>`}
   <div style="margin:24px 24px 0;height:1px;background:var(--navy-line)"></div>
-  <div class="grouphead"><b>受講料の未受領</b><span style="color:#FFB48A">TUITION</span></div>
-  <p class="note" style="margin-top:0">レッスンが終わっても受講料が未受領の人です。送る人だけチェックしてください。</p>
+  <div class="grouphead"><b>受講料の未納</b><span style="color:#FFB48A">TUITION</span></div>
+  <p class="note" style="margin-top:0">名簿で「未納」にした人です。LINEでもお知らせする人だけチェックしてください。</p>
   <form data-act="sendUnpaid">
   <div class="list" style="margin-top:10px">${un.length ? un.map(u => `<label class="check"><input type="checkbox" name="ids" value="${u.id}">
-    <div><div class="name" style="font-weight:700">${esc(u.name)}</div><div class="sm" style="font-size:11px;color:var(--muted)">${esc(u.cls)} ・ ${esc(u.due.label)} ${yen(u.due.amount)}${u.memo ? ' ・ メモ「' + esc(u.memo) + '」' : ''}</div></div></label>`).join('')
-    : '<div class="empty">未受領の人はいません</div>'}</div>
+    <div><div class="name" style="font-weight:700">${esc(u.name)}</div><div class="sm" style="font-size:11px;color:var(--muted)">${esc(u.cls)}${u.memo ? ' ・ メモ「' + esc(u.memo) + '」' : ''}</div></div></label>`).join('')
+    : '<div class="empty">未納の人はいません</div>'}</div>
   ${un.length ? `<div class="pad" style="margin-top:12px"><button class="btn" type="submit">確認して送信</button></div>` : ''}
   </form><div style="height:24px"></div>`;
 }
@@ -878,12 +863,10 @@ function onClick(e) {
     busy(b, async () => { S.me = await api('cancelAbsence', { studentId: student().id, date: b.dataset.date }); toast('出席に戻しました'); render(); });
     return;
   }
-  if (act === 'receive') {
+  if (act === 'unpaid') {
     const s = S.day.groups.flatMap(g => g.students).find(x => x.id === b.dataset.id);
-    const label = !b.dataset.kind ? s.due.label
-      : s.due.label.includes('月謝') ? `1回分(${yen(s.due.amount / s.due.count)})` : b.dataset.kind;
-    if (!confirm(`${s.name}さんから ${label} を受け取りましたか?`)) return;
-    busy(b, async () => { setDay(await api('receive', { studentId: b.dataset.id, date: b.dataset.date, kind: b.dataset.kind })); toast('受け取りを記録しました'); });
+    if (!confirm(s.unpaid ? `${s.name}さんの受講料を受け取りましたか?\n未納の印を消します。` : `${s.name}さんを未納にしますか?\nアプリのお知らせ欄に案内が出ます。`)) return;
+    busy(b, async () => { setDay(await api('markUnpaid', { studentId: s.id, on: !s.unpaid, date: b.dataset.date })); toast(s.unpaid ? '未納の印を消しました' : '未納にしました'); });
     return;
   }
   if (act === 'sameday') {

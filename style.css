@@ -285,3 +285,6 @@ details.fold2 > summary { list-style: none; cursor: pointer; display: flex; just
 details.fold2 > summary::-webkit-details-marker { display: none; }
 details.fold2 > summary span { font-size: 11px; color: var(--navy-muted); font-weight: 400; }
 details.fold2 .list { margin: 10px 0 0; }
+
+/* 名簿の「未納」(押してある状態) */
+.sbtn.unpaid { background: var(--warn); color: #fff; }
