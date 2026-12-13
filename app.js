@@ -130,7 +130,6 @@ const sub = (eyebrow, title, back = '#', extra = '') => `
   <div style="flex-grow:1"><div class="eyebrow">${eyebrow}</div><div class="title">${title}</div></div>${extra}</div>`;
 
 // ───────── 生徒の画面 ─────────
-// ───────── お知らせ ─────────
 // 読んだお知らせは、この端末だけに記録する
 function readSet() { try { return new Set(JSON.parse(localStorage.getItem('aoto_read') || '[]')); } catch (e) { return new Set(); } }
 function markRead(ids) {
@@ -165,7 +164,7 @@ function noticesView() {
     <div class="body" style="display:flex;flex-direction:column;gap:6px">
       <div style="font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center">${n.date ? jp(n.date) : ''}${read.has(n.id) ? '' : '<span class="tag blue">NEW</span>'}${n.target !== '全員' ? `<span>${esc(n.target)}クラス</span>` : ''}</div>
       ${n.title ? `<div class="name">${esc(n.title)}</div>` : ''}
-      ${n.body ? `<div style="font-size:14px;line-height:1.8;color:#26354A;white-space:pre-wrap">${esc(n.body)}</div>` : ''}
+      ${n.body ? `<div style="font-size:14px;line-height:1.8;color:var(--text);white-space:pre-wrap">${esc(n.body)}</div>` : ''}
     </div></div>`).join('') : '<div class="empty">お知らせはありません。</div>'}</div>
   <div style="height:24px"></div></div>`;
 }
@@ -238,9 +237,9 @@ function absenceView(st, arg) {
   // 日を押して来たときだけ選んでおく(押しまちがいを防ぐため、はじめは選ばない)
   const sel = cands.find(r => r.date === arg) ? arg : '';
   return `<div class="page">${sub('ABSENCE', '欠席連絡', '#lessons', whoTag(st))}
-  <form data-act="absent" style="display:flex;flex-direction:column;flex-grow:1">
+  <form data-act="absent" class="fill">
   <div class="label" style="padding-top:10px">欠席する日を選んでください</div>
-  <fieldset class="pick"><legend class="label" style="position:absolute;left:-9999px">欠席する日</legend>
+  <fieldset class="pick"><legend class="vh">欠席する日</legend>
   ${cands.map((r, i) => `<label><div class="k"><span>${i === 0 ? 'NEXT' : ''}</span><input type="radio" name="date" value="${r.date}" ${r.date === sel ? 'checked' : ''}></div>
     <b>${md(r.date)}</b><span class="w">${dow(r.date)}</span></label>`).join('')}
   </fieldset>
@@ -305,7 +304,7 @@ function tasksView(st) {
       <div class="item" style="align-items:flex-start${r.absent ? ';color:var(--gone)' : ''}"><div class="d"><b style="font-size:20px">${md(r.date)}</b><span>${dow(r.date)}</span></div>
       <div class="body" style="display:flex;flex-direction:column;gap:6px">
         <div class="name" style="font-size:${i === 0 ? 16 : 14}px">${r.cat ? `<span class="cat2 ${catTone(r.cat)}">${esc(r.cat)}</span>` : ''}${esc(r.title || '未定')}${r.absent ? '<span class="tag blue">欠席連絡済み</span>' : ''}</div>
-        <div style="font-size:14px;line-height:1.7;color:${r.body ? '#26354A' : 'var(--muted)'}">${r.body ? esc(r.body) : '内容は決まり次第お知らせします'}</div>
+        <div style="font-size:14px;line-height:1.7;color:${r.body ? 'var(--text)' : 'var(--muted)'}">${r.body ? esc(r.body) : '内容は決まり次第お知らせします'}</div>
         ${chips(r.bring)}
       </div></div>`).join('') : `<div class="empty">${i === 0 ? '今月これからの課題はありません。' : 'まだ登録されていません。'}</div>`}</div>`;
   };
@@ -398,8 +397,8 @@ function worksView(st, list) {
   if (!list.length) {
     return `<div class="page">${head}
     <div class="hero"><div class="eyebrow">MY WORKS</div>
-      <div style="font-size:20px;font-weight:700;line-height:1.6">自分の作品を、ここに貯めておけます</div>
-      <div style="font-size:14px;line-height:1.8;color:var(--navy-muted)">作品ができたら写真を撮って追加してください。タイトルやひとことも残せます。使うかどうかは自由です。</div></div>
+      <div class="lead">自分の作品を、ここに貯めておけます</div>
+      <div class="lead2">作品ができたら写真を撮って追加してください。タイトルやひとことも残せます。使うかどうかは自由です。</div></div>
     <div class="pad" style="margin-top:16px"><a class="btn" href="#works-new">作品を追加する</a></div>
     ${worksNote}</div>`;
   }
@@ -428,7 +427,7 @@ function workView(list, i) {
 
 function workForm(w) {
   return `<div class="page">${sub('MY PORTFOLIO', w ? '作品を編集' : '作品を追加', w ? '#work/' + w.id : '#works')}
-  <form data-act="work" data-id="${w ? w.id : ''}" style="display:flex;flex-direction:column;flex-grow:1">
+  <form data-act="work" data-id="${w ? w.id : ''}" class="fill">
   <label class="photo" for="wp"><img id="wpv" alt="" ${w ? `src="${blobUrl(w.full)}"` : 'hidden'}>
     <span id="wpt" ${w ? 'hidden' : ''}>${I.cam}写真を選ぶ</span></label>
   <input id="wp" type="file" name="photo" accept="image/*" hidden>
@@ -458,7 +457,7 @@ function registerView() {
   <form data-act="register">
   <div class="field"><label for="rname">${back ? 'お子さまのお名前' : '生徒名'}</label><input id="rname" name="name" required maxlength="40" autocomplete="off">${back ? '' : '<div class="hint">お子さまの場合は、お子さまのお名前を入れてください</div>'}</div>
   <div class="label">クラス</div>
-  <fieldset class="pick"><legend style="position:absolute;left:-9999px">クラス</legend>
+  <fieldset class="pick"><legend class="vh">クラス</legend>
     <label><div class="k">日曜<input type="radio" name="cls" value="一般" ${back ? '' : 'checked'}></div><b style="font-size:20px">一般</b></label>
     <label><div class="k">土曜<input type="radio" name="cls" value="子ども" ${back ? 'checked' : ''}></div><b style="font-size:20px">子ども</b></label>
   </fieldset>
@@ -476,8 +475,8 @@ function registerView() {
 function pendingView(st) {
   return `<div class="page"><div class="top"><div><img src="logo.svg" alt="AOTO ART"><div class="place">芸術教室 ─ 芦屋</div></div></div>
   ${sibBar()}
-  <div class="hero"><div class="eyebrow">THANK YOU</div><div style="font-size:20px;font-weight:700;line-height:1.6">${esc(st.name)} さんの登録を受け付けました</div>
-  <div style="font-size:14px;line-height:1.8;color:var(--navy-muted)">管理者の確認後、LINEでお知らせします。</div></div>
+  <div class="hero"><div class="eyebrow">THANK YOU</div><div class="lead">${esc(st.name)} さんの登録を受け付けました</div>
+  <div class="lead2">管理者の確認後、LINEでお知らせします。</div></div>
   <div class="actions"><button class="btn line" data-act="reload">もう一度読み込む</button></div></div>`;
 }
 
@@ -515,20 +514,11 @@ async function renderStaff(name, arg) {
       return;
     }
     if (name === 'staff-work') {
-      if (arg === 'pay') {
-        if (!S.tc) { loading(name); S.tc = await api('work', { month: S.tcMonth }); }
-        if (!S.tc.admin) { location.hash = 'staff-work'; return; }
-        if (still(name) && route().arg === 'pay') view(staffShell(name, tcPayPage()));
-        return;
-      }
-      if (arg === 'list') {
-        if (!S.tc) { loading(name); S.tc = await api('work', { month: S.tcMonth }); }
-        if (still(name) && route().arg === 'list') view(staffShell(name, tcListPage()));
-        return;
-      }
+      // 支給額・記録の一覧・1件の訂正
       if (arg) {
         if (!S.tc) { loading(name); S.tc = await api('work', { month: S.tcMonth }); }
-        if (still(name) && route().arg) view(staffShell(name, tcEditView(route().arg)));
+        if (arg === 'pay' && !S.tc.admin) { location.hash = 'staff-work'; return; }
+        if (still(name) && route().arg === arg) view(staffShell(name, arg === 'pay' ? tcPayPage() : arg === 'list' ? tcListPage() : tcEditView(arg)));
         return;
       }
       if (S.tc) view(staffShell(name, tcView())); else loading(name);
@@ -539,7 +529,7 @@ async function renderStaff(name, arg) {
       return;
     }
     const key = arg || '';
-    if (S.days[key]) { S.day = S.days[key]; view(staffShell('staff', staffDayView(S.day))); } else loading('staff');
+    if (S.days[key]) { S.day = S.days[key]; view(staffShell('staff', staffDayView(S.day))); } else { S.day = null; loading('staff'); }
     const d = await api('staffDay', { date: arg });
     S.days[key] = d; S.days[d.date] = d;
     if (still('staff') && (route().arg || '') === key && !same(d, S.day)) { S.day = d; view(staffShell('staff', staffDayView(d))); }
@@ -554,10 +544,10 @@ function staffDayView(d) {
   const unpaid = all.filter(s => s.unpaid);
   const one = d.groups.length === 1 ? d.groups[0] : null;
   return `
-  <div class="daynav roster"><div><div class="eyebrow">${d.date === d.today ? 'TODAY ・ ' : ''}${one ? `${esc(one.cls)}クラス ・ ${time(one.lesson)}` : d.groups.map(g => esc(g.cls)).join('・') || 'レッスンなし'}</div>
+  <div class="daynav"><div><div class="eyebrow">${d.date === d.today ? 'TODAY ・ ' : ''}${one ? `${esc(one.cls)}クラス ・ ${time(one.lesson)}` : d.groups.map(g => esc(g.cls)).join('・') || 'レッスンなし'}</div>
   <div class="bigdate"><b>${md(d.date)}</b><span>${dow(d.date)}</span></div></div>
-  <div style="display:flex;gap:6px"><button data-act="day" data-date="${d.prev}" ${d.prev ? '' : 'disabled'} aria-label="前のレッスン日">‹</button><button data-act="day" data-date="${d.next}" ${d.next ? '' : 'disabled'} aria-label="次のレッスン日">›</button></div></div>
-  <div class="stats roster"><div><small>出席予定</small><b>${all.length - absent.length}</b></div><div><small>欠席</small><b>${absent.length}</b></div><div><small>未納</small><b class="w">${unpaid.length}</b></div></div>
+  <div><button data-act="day" data-date="${d.prev}" ${d.prev ? '' : 'disabled'} aria-label="前のレッスン日">‹</button><button data-act="day" data-date="${d.next}" ${d.next ? '' : 'disabled'} aria-label="次のレッスン日">›</button></div></div>
+  <div class="stats"><div><small>出席予定</small><b>${all.length - absent.length}</b></div><div><small>欠席</small><b>${absent.length}</b></div><div><small>未納</small><b class="w">${unpaid.length}</b></div></div>
   ${(d.pending || []).length ? `<div class="list roster pend">${d.pending.map(p => `<div class="item"><div class="body"><div class="name">${esc(p.name)}</div></div><span class="ab">${esc(p.cls)} ・ 新しい登録</span><button class="sbtn" data-act="approve" data-id="${p.id}" data-date="${d.date}">承認</button></div>`).join('')}</div>` : ''}
   ${d.groups.map(g => `${one ? '' : `<div class="grouphead"><b>${esc(g.cls)}クラス</b><span>${time(g.lesson)}</span></div>`}${staffTask(g)}
   <div class="list roster">${g.students.length ? g.students.map(s => staffRow(s, d)).join('') : '<div class="empty">在籍の生徒がいません</div>'}</div>`).join('')
@@ -576,7 +566,7 @@ function staffTask(g) {
 function staffRow(s, d) {
   const at = `data-id="${s.id}" data-date="${d.date}"`;
   const ab = !s.absent
-    ? (d.date <= d.today ? `<button class="sbtn out" data-act="sameday" ${at}>当日・無断欠席</button>` : '')
+    ? `<button class="sbtn out" data-act="sameday" data-early="1" ${at}>${d.date > d.today ? '欠席' : '欠席（前日連絡）'}</button>${d.date <= d.today ? `<button class="sbtn out" data-act="sameday" ${at}>当日・無断欠席</button>` : ''}`
     : s.byStaff ? `<button class="sbtn out" data-act="samedayCancel" ${at}>出席に戻す</button>` : '';
   return `<div class="item rrow ${s.absent ? 'gone' : ''}"><button class="rhead" data-act="row" aria-expanded="false"><span class="name">${esc(s.name)}</span>
   ${s.absent ? `<span class="ab">${s.absent === '前日まで' ? '欠席・次回へ' : '当日・無断欠席'}</span>` : ''}${s.unpaid ? '<span class="owe">未納</span>' : ''}${I.down}</button>
@@ -601,7 +591,7 @@ function staffMsgView() {
     : `<div class="pad" style="margin-top:12px"><button class="btn" type="submit" name="go" value="preview">文面を確認する</button></div>`}
   </form>` : `<p class="note">スプレッドシートの「レッスン日」に、これからのレッスン日を入れてください。</p>`}
   ${S.preview ? '' : `  <div style="margin:24px 24px 0;height:1px;background:var(--navy-line)"></div>
-  <div class="grouphead"><b>受講料の未納</b><span style="color:#FFB48A">TUITION</span></div>
+  <div class="grouphead"><b>受講料の未納</b><span style="color:var(--warn-light)">TUITION</span></div>
   <p class="note" style="margin-top:0">名簿で「未納」にした人です。LINEでもお知らせする人だけチェックしてください。</p>
   <form data-act="sendUnpaid">
   <div class="list" style="margin-top:10px">${un.length ? un.map(u => `<label class="check"><input type="checkbox" name="ids" value="${u.id}">
@@ -613,14 +603,14 @@ function staffMsgView() {
 
 function staffBcView() {
   const c = S.msgInfo.counts;
-  return `<form data-act="broadcast" style="display:flex;flex-direction:column;flex-grow:1">
+  return `<form data-act="broadcast" class="fill">
   <div class="label">送る相手</div>
-  <fieldset class="pick three"><legend style="position:absolute;left:-9999px">送る相手</legend>
+  <fieldset class="pick three"><legend class="vh">送る相手</legend>
   ${[['全員', '全員'], ['一般', '一般(日)'], ['子ども', '子ども(土)']].map(([v, t], i) => `<label><div class="k"><input type="radio" name="target" value="${v}" ${i === 0 ? 'checked' : ''}></div>
     <span style="font-size:14px;font-weight:700">${t}</span><span style="font-size:12px;color:var(--navy-muted)">${c[v]}名</span></label>`).join('')}
   </fieldset>
   <div class="field"><label for="bt">メッセージ</label><textarea id="bt" name="text" rows="5" required></textarea></div>
-  <label style="margin:12px 24px 0;display:flex;gap:10px;align-items:center;font-size:14px"><input type="checkbox" name="keep" checked style="width:20px;height:20px;accent-color:#004796">アプリのお知らせにも残す</label>
+  <label style="margin:12px 24px 0;display:flex;gap:10px;align-items:center;font-size:14px"><input type="checkbox" name="keep" checked style="width:20px;height:20px;accent-color:var(--blue)">アプリのお知らせにも残す</label>
   <p class="note" style="margin-top:6px">1行目がお知らせのタイトルになります。</p>
   <div id="bcq">${quotaLine(S.msgInfo.quota, c['全員'])}</div>
   <div class="actions" style="padding-bottom:24px"><button class="btn" type="submit">確認して送信</button></div>
@@ -646,16 +636,16 @@ function getPos() {
 function tcView() {
   const w = S.tc, mn = Number(w.month.slice(5));
   return `
-  <div class="daynav roster"><div><div class="eyebrow">TIMECARD ・ ${esc(w.name)}</div>
-  <div class="bigdate" style="margin-top:6px"><b>${mn}</b><span>${MONTH_EN[mn - 1]} ${w.month.slice(0, 4)}</span></div></div>
-  <div style="display:flex;gap:6px"><button data-act="tcMonth" data-m="${w.prevMonth}" aria-label="前の月">‹</button><button data-act="tcMonth" data-m="${w.nextMonth}" ${w.nextMonth ? '' : 'disabled'} aria-label="次の月">›</button></div></div>
-  <div class="stats work"><div><small>実働</small><b class="s">${esc(w.mine.hm)}</b></div><div><small>1人体制</small><b class="s">${w.mine.solo}コマ</b></div><div><small>交通費</small><b class="s">${fareText(w.mine.fare)}</b></div></div>
+  <div class="daynav"><div><div class="eyebrow">TIMECARD ・ ${esc(w.name)}</div>
+  <div class="bigdate"><b>${mn}</b><span>${MONTH_EN[mn - 1]} ${w.month.slice(0, 4)}</span></div></div>
+  <div><button data-act="tcMonth" data-m="${w.prevMonth}" aria-label="前の月">‹</button><button data-act="tcMonth" data-m="${w.nextMonth}" ${w.nextMonth ? '' : 'disabled'} aria-label="次の月">›</button></div></div>
+  <div class="stats work"><div><small>実働</small><b>${esc(w.mine.hm)}</b></div><div><small>1人体制</small><b>${w.mine.solo}コマ</b></div><div><small>交通費</small><b>${fareText(w.mine.fare)}</b></div></div>
   ${w.mine.over ? `<div class="tcover">8時間超 <b>${esc(w.mine.overHm)}</b>(${w.overRate}倍)</div>` : ''}
   ${punchBox(w)}
   ${w.unfinished.length ? `<div class="tcwarn">${w.unfinished.map(r => jp(r.date)).join('、')} の退勤が打刻されていません。</div>` : ''}
   <div class="list tight" style="margin-top:12px">
   <a class="item tcrow" href="#staff-work/list"><div class="body"><div class="name">${mn}月の記録</div></div><span class="ab">${w.rows.length}件</span>${I.arrow}</a>
-  ${w.admin ? `<a class="item tcrow" href="#staff-work/pay"><div class="body"><div class="name">${mn}月の支給額</div></div><span class="ab">管理者のみ表示</span><div class="paid" style="font-size:16px">${fareText(w.payTotal)}</div>${I.arrow}</a>` : ''}</div>
+  ${w.admin ? `<a class="item tcrow" href="#staff-work/pay"><div class="body"><div class="name">${mn}月の支給額</div></div><span class="ab">管理者のみ表示</span><div class="paid">${fareText(w.payTotal)}</div>${I.arrow}</a>` : ''}</div>
   ${w.admin && !w.open ? tcPlaceBox(w) : ''}
   <div style="height:12px"></div>`;
 }
@@ -671,11 +661,9 @@ function tcListPage() {
 
 // 教室の位置は1回だけ登録する。登録したあとは出さない。
 function tcPlaceBox(w) {
-  if (w.place.set) {
-    return '';
-  }
+  if (w.place.set) return '';
   return `<div class="tcbox">
-  <div class="tcsm" style="margin:0">教室の位置 <b style="color:#FFB48A">未登録</b> ・ いまは場所を確認していません</div>
+  <div class="tcsm" style="margin:0">教室の位置 <b style="color:var(--warn-light)">未登録</b> ・ いまは場所を確認していません</div>
   <button class="btn" data-act="tcPlace" style="margin-top:14px">教室登録</button></div>`;
 }
 
@@ -684,10 +672,10 @@ function punchBox(w) {
     return `<form data-act="punchOut" class="tcbox">
     <div class="eyebrow">WORKING ・ ${jp(w.today)}</div>
     <div class="tcnow"><b>${esc(w.open.in)}</b><span>出勤</span></div>
-    <div style="display:flex;gap:12px;margin-top:16px">
-      <div class="field" style="flex:1;margin:0"><label for="pr">休憩(分)</label>
+    <div class="two">
+      <div class="field"><label for="pr">休憩(分)</label>
       <input id="pr" name="rest" type="number" inputmode="numeric" min="0" max="600" placeholder="0" value="${w.open.rest || ''}"></div>
-      <div class="field" style="flex:1;margin:0"><label for="pf">交通費(円)</label>
+      <div class="field"><label for="pf">交通費(円)</label>
       <input id="pf" name="fare" type="number" inputmode="numeric" min="0" max="99999" placeholder="0" value="${w.open.fare || ''}"></div></div>
     <label class="tccheck"><input type="checkbox" name="solo" ${w.open.solo ? 'checked' : ''}>1人体制(+${yen(w.soloYen)})</label>
     <button class="btn" type="submit" style="margin-top:14px">退勤</button></form>`;
@@ -736,10 +724,10 @@ function tcPayPage() {
   <div class="list" style="margin-top:12px">${w.pay.length ? w.pay.map(p => `<div class="item">
     <div class="body"><div class="name">${esc(p.name)}</div>
     <div class="sm">${esc(p.hm)}(${p.days}件)${p.over ? ' ・ <b>うち8時間超 ' + esc(p.overHm) + '</b>' : ''} ・ ${p.wage ? '時給' + fareText(p.wage) : '<b style="color:var(--warn)">時給が未設定</b>'} ・ 1人体制${p.solo}コマ(1コマ${fareText(p.solo1)}) ・ 交通費${fareText(p.fare)}</div></div>
-    <div class="paid" style="font-size:16px">${p.amount == null ? '—' : fareText(p.amount)}</div></div>`).join('')
+    <div class="paid">${p.amount == null ? '—' : fareText(p.amount)}</div></div>`).join('')
     : '<div class="empty">この月の記録はありません</div>'}
   ${w.payTotal ? `<div class="item" style="background:var(--soft)"><div class="body"><div class="name">合計</div></div>
-    <div class="paid" style="font-size:16px">${fareText(w.payTotal)}</div></div>` : ''}</div>
+    <div class="paid">${fareText(w.payTotal)}</div></div>` : ''}</div>
   ${w.pay.some(p => !p.wage) ? '<p class="note">時給は「先生」シートの「時給」に入れてください。1人体制の手当も先生ごとに「単独手当」で変えられます。</p>' : ''}
   <div style="height:24px"></div>`;
 }
@@ -782,15 +770,15 @@ function tcEditView(id) {
   ${r && !r.mine ? `<p class="note" style="margin-top:0">${esc(r.name)}さんの記録です。</p>` : ''}
   ${r && (r.punchIn || r.punchOut) ? `<p class="note" style="margin-top:0">打刻 ${esc(r.punchIn || '—')} – ${esc(r.punchOut || '—')}（残ります）</p>` : ''}
   <div class="field"><label for="ed">日付</label><input id="ed" name="date" type="date" value="${esc(v.date)}" max="${esc(w.today)}" required></div>
-  <div style="display:flex">
-    <div class="field" style="flex:1"><label for="ei">出勤</label><input id="ei" name="in" type="time" value="${esc(v.in)}"></div>
-    <div class="field" style="flex:1;margin-left:0"><label for="eo">退勤</label><input id="eo" name="out" type="time" value="${esc(v.out)}"></div></div>
-  <div style="display:flex">
-    <div class="field" style="flex:1"><label for="er">休憩(分)</label><input id="er" name="rest" type="number" inputmode="numeric" min="0" max="600" placeholder="0" value="${v.rest || ''}"></div>
-    <div class="field" style="flex:1;margin-left:0"><label for="es">1人のコマ数</label><input id="es" name="solo" type="number" inputmode="numeric" min="0" max="9" value="${v.solo || 0}"></div></div>
-  <div style="display:flex">
-    <div class="field" style="flex:1"><label for="ef">交通費(円)</label><input id="ef" name="fare" type="number" inputmode="numeric" min="0" max="99999" placeholder="0" value="${v.fare || ''}"></div>
-    <div class="field" style="flex:1;margin-left:0"><label for="em">メモ</label><input id="em" name="memo" type="text" maxlength="100" value="${esc(v.memo)}" placeholder="バス往復"></div></div>
+  <div class="two">
+    <div class="field"><label for="ei">出勤</label><input id="ei" name="in" type="time" value="${esc(v.in)}"></div>
+    <div class="field"><label for="eo">退勤</label><input id="eo" name="out" type="time" value="${esc(v.out)}"></div></div>
+  <div class="two">
+    <div class="field"><label for="er">休憩(分)</label><input id="er" name="rest" type="number" inputmode="numeric" min="0" max="600" placeholder="0" value="${v.rest || ''}"></div>
+    <div class="field"><label for="es">1人のコマ数</label><input id="es" name="solo" type="number" inputmode="numeric" min="0" max="9" value="${v.solo || 0}"></div></div>
+  <div class="two">
+    <div class="field"><label for="ef">交通費(円)</label><input id="ef" name="fare" type="number" inputmode="numeric" min="0" max="99999" placeholder="0" value="${v.fare || ''}"></div>
+    <div class="field"><label for="em">メモ</label><input id="em" name="memo" type="text" maxlength="100" value="${esc(v.memo)}" placeholder="バス往復"></div></div>
   <div class="field"><label for="ew">訂正の理由</label>
     <select id="ew" name="why">${w.why.map(x => `<option${x === why ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></div>
   <div class="field" id="ewrap" ${why === 'その他' ? '' : 'hidden'}><label for="et">そのわけ</label><input id="et" name="whyText" type="text" maxlength="60" placeholder="ひとこと"></div>
@@ -803,6 +791,9 @@ function tcEditView(id) {
 }
 
 // ───────── 操作 ─────────
+// 名簿に出ている人
+const inDay = id => S.day.groups.flatMap(g => g.students).find(s => s.id === id);
+
 function setDay(d) {
   S.days[d.date] = d; S.days[route().arg || ''] = d; S.day = d;
   S.unpaid = null;
@@ -893,15 +884,17 @@ function onClick(e) {
     return;
   }
   if (act === 'unpaid') {
-    const s = S.day.groups.flatMap(g => g.students).find(x => x.id === b.dataset.id);
+    const s = inDay(b.dataset.id);
     if (!confirm(s.unpaid ? `${s.name}さんの受講料を受け取りましたか?\n未納の印を消します。` : `${s.name}さんを未納にしますか?\nアプリのお知らせ欄に案内が出ます。`)) return;
     busy(b, async () => { setDay(await api('markUnpaid', { studentId: s.id, on: !s.unpaid, date: b.dataset.date })); toast(s.unpaid ? '未納の印を消しました' : '未納にしました'); });
     return;
   }
   if (act === 'sameday') {
-    const s = S.day.groups.flatMap(g => g.students).find(x => x.id === b.dataset.id);
-    if (!confirm(`${s.name}さんを当日・無断欠席にしますか?\n1回分は次回に回りません。`)) return;
-    busy(b, async () => { setDay(await api('sameDay', { studentId: b.dataset.id, date: b.dataset.date })); });
+    const s = inDay(b.dataset.id);
+    const early = !!b.dataset.early;
+    if (!confirm(early ? `${s.name}さんを欠席にしますか?\n前日までに連絡があった欠席として、1回分を次回に回します。`
+      : `${s.name}さんを当日・無断欠席にしますか?\n1回分は次回に回りません。`)) return;
+    busy(b, async () => { setDay(await api('sameDay', { studentId: b.dataset.id, date: b.dataset.date, early })); });
     return;
   }
   if (act === 'samedayCancel') {
