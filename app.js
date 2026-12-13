@@ -88,6 +88,15 @@ const route = () => { const [name = '', arg = ''] = location.hash.slice(1).split
 // 先生の「生徒画面」では、名簿に入らない見本の生徒を表示する
 const studs = () => (S.demoOn ? S.me.demo : S.me.students);
 const student = () => studs()[S.sel] || studs()[0];
+// きょうだいがいるときだけ、だれの画面かを名前で示す
+const multi = () => studs().length > 1;
+const whose = st => (multi() ? st.name + 'さんの' : '');
+const whoTag = (st, other = '') => {
+  const t = multi() ? `<b>${esc(st.name)} さん</b>` : other;
+  return t ? `<div style="font-size:12px;color:var(--muted);padding-right:8px">${t}</div>` : '';
+};
+const sibBar = () => (multi() ? `<div class="sibs">${studs().map((s, i) =>
+  `<button type="button" data-act="sel" data-i="${i}" aria-pressed="${s === student()}">${esc(s.name)}</button>`).join('')}</div>` : '');
 function view(html) { $app.innerHTML = html; window.scrollTo(0, 0); }
 
 async function render() {
@@ -129,7 +138,10 @@ function markRead(ids) {
 
 // 受講料の案内(先生が「未納」を押した人にだけ出る)
 function feeNotice(st) {
-  return st.unpaid ? '<div class="fee warn"><b>受講料のお支払いが確認できていません。</b>次回お持ちください。<small>行き違いの場合はご容赦ください。</small></div>' : '';
+  // きょうだいのだれかが未納なら、どの子の画面にも名前つきで出す
+  const un = multi() ? studs().filter(s => s.unpaid) : [];
+  const who = un.length ? esc(un.map(s => s.name + 'さん').join('・')) + 'の' : '';
+  return st.unpaid || un.length ? '<div class="fee warn"><b>' + who + '受講料のお支払いが確認できていません。</b>次回お持ちください。<small>行き違いの場合はご容赦ください。</small></div>' : '';
 }
 
 function noticeBox(st) {
@@ -161,13 +173,11 @@ function homeView(st) {
   const me = S.me, set = me.settings;
   const next = st.upcoming.find(r => !r.absent);
   const demo = S.demoOn ? `<div class="fee" style="margin:0 16px 12px">お試し表示です(先生だけに見えています)。欠席連絡などは送信されません。</div>` : '';
-  const sibs = studs().length > 1 ? `<div class="sibs">${studs().map((s, i) =>
-    `<button type="button" data-act="sel" data-i="${i}" aria-pressed="${i === S.sel}">${esc(s.name)}</button>`).join('')}</div>` : '';
   const links = [[set.hp, '芸術教室HP', I.web], [set.instagram, 'Instagram', I.insta], [set.events, '展覧会・<wbr>イベント', I.event]].filter(x => x[0]);
   return `<div class="page">
   <div class="top"><div><img src="logo.svg" alt="AOTO ART"><div class="place">芸術教室 ─ 芦屋</div></div>
   <div class="who">${esc(st.name)} さん<br>${esc(st.cls)}クラス</div></div>
-  ${demo}${sibs}
+  ${demo}${sibBar()}
   <div class="hero">
     <div class="eyebrow">NEXT LESSON</div>
     ${next ? `<div class="bigdate"><b>${md(next.date)}</b><span>${dow(next.date)}</span></div>
@@ -210,7 +220,7 @@ function lessonsView(st) {
   const groups = {};
   st.upcoming.forEach(r => { (groups[r.date.slice(0, 7)] = groups[r.date.slice(0, 7)] || []).push(r); });
   const keys = Object.keys(groups);
-  return `<div class="page">${sub('SCHEDULE', 'レッスン日', '#', `<div style="font-size:12px;color:var(--muted);padding-right:8px">${esc(st.cls)}クラス</div>`)}
+  return `<div class="page">${sub('SCHEDULE', 'レッスン日', '#', whoTag(st, esc(st.cls) + 'クラス'))}
   ${keys.length ? keys.map(k => {
     const rows = groups[k];
     return `<div class="month"><b>${Number(k.slice(5))}<span>${MONTH_EN[Number(k.slice(5)) - 1]}</span></b>
@@ -224,11 +234,11 @@ function lessonsView(st) {
 function absenceView(st, arg) {
   const cands = st.upcoming.filter(r => !r.absent).slice(0, 4);
   if (!cands.length) {
-    return `<div class="page">${sub('ABSENCE', '欠席連絡')}<div class="list"><div class="empty">欠席連絡できるレッスン日がありません。</div></div></div>`;
+    return `<div class="page">${sub('ABSENCE', '欠席連絡', '#', whoTag(st))}<div class="list"><div class="empty">欠席連絡できるレッスン日がありません。</div></div></div>`;
   }
   // 日を押して来たときだけ選んでおく(押しまちがいを防ぐため、はじめは選ばない)
   const sel = cands.find(r => r.date === arg) ? arg : '';
-  return `<div class="page">${sub('ABSENCE', '欠席連絡', '#lessons')}
+  return `<div class="page">${sub('ABSENCE', '欠席連絡', '#lessons', whoTag(st))}
   <form data-act="absent" style="display:flex;flex-direction:column;flex-grow:1">
   <div class="label" style="padding-top:10px">欠席する日を選んでください</div>
   <fieldset class="pick"><legend class="label" style="position:absolute;left:-9999px">欠席する日</legend>
@@ -254,7 +264,7 @@ function calendarView(st) {
   const set = CONFIG.API_URL;
   const feed = set.replace(/^https?:/, 'webcal:') + '?feed=' + encodeURIComponent(st.calKey);
   const rows = st.upcoming.filter(r => !r.absent).slice(0, 6);
-  return `<div class="page">${sub('CALENDAR', '自分のカレンダーに登録')}
+  return `<div class="page">${sub('CALENDAR', '自分のカレンダーに登録', '#', whoTag(st))}
   <div class="hero" style="background:var(--blue)">
     <div class="eyebrow" style="color:var(--pale2)">RECOMMENDED</div>
     <div style="font-size:18px;font-weight:700;line-height:1.5">一度の登録で、レッスン日が自動で入る</div>
@@ -276,7 +286,7 @@ function calendarView(st) {
   <p class="note">前日の夕方にはLINEでもお知らせします。</p></div>`;
 }
 
-const chips = bring => bring ? `<div class="chips">${bring.split(/[、,・]/).map(b => b.trim()).filter(Boolean).map(b => `<i>${esc(b)}</i>`).join('')}</div>` : '';
+const chips = bring => bring ? `<div class="chips"><em>持ち物</em>${bring.split(/[、,・]/).map(b => b.trim()).filter(Boolean).map(b => `<i>${esc(b)}</i>`).join('')}</div>` : '';
 
 // 分類ごとの色(絵画・工作は固定、ほかは名前から決める)
 function catTone(cat) {
@@ -302,7 +312,7 @@ function tasksView(st) {
         ${chips(r.bring)}
       </div></div>`).join('') : `<div class="empty">${i === 0 ? '今月これからの課題はありません。' : 'まだ登録されていません。'}</div>`}</div>`;
   };
-  return `<div class="page">${sub('ASSIGNMENTS', '子どもクラスの課題')}
+  return `<div class="page">${sub('ASSIGNMENTS', '子どもクラスの課題', '#', whoTag(st))}
   ${first ? `<div class="card"><div class="head"><div class="pill">NEXT</div>
     <div style="display:flex;align-items:baseline;gap:10px"><b>${md(first.date)}</b><span>${dow(first.date)} ${time(first)}</span></div>
     ${first.cat ? `<div class="cat ${catTone(first.cat)}">${esc(first.cat)}</div>` : ''}<div class="tt">${esc(first.title || '課題はまだ決まっていません')}</div></div>
@@ -449,11 +459,11 @@ function registerView() {
   ${back ? sub('REGISTER', 'きょうだいを追加') : `<div class="pad"><div class="eyebrow">WELCOME</div><div class="title" style="font-size:22px;margin-top:4px">はじめての登録</div>
   <p class="note" style="margin:8px 0 0">生徒さんのお名前とクラスを登録してください。先生が確認すると使えるようになります。</p></div>`}
   <form data-act="register">
-  <div class="field"><label for="rname">生徒さんのお名前</label><input id="rname" name="name" required maxlength="40" autocomplete="name"></div>
+  <div class="field"><label for="rname">${back ? 'お子さまのお名前' : '生徒さんのお名前'}</label><input id="rname" name="name" required maxlength="40" autocomplete="off">${back ? '' : '<div class="hint">お子さまの場合は、お子さまのお名前を入れてください</div>'}</div>
   <div class="label">クラス</div>
   <fieldset class="pick"><legend style="position:absolute;left:-9999px">クラス</legend>
-    <label><div class="k">日曜<input type="radio" name="cls" value="一般" checked></div><b style="font-size:22px">一般</b></label>
-    <label><div class="k">土曜<input type="radio" name="cls" value="子ども"></div><b style="font-size:22px">子ども</b></label>
+    <label><div class="k">日曜<input type="radio" name="cls" value="一般" ${back ? '' : 'checked'}></div><b style="font-size:22px">一般</b></label>
+    <label><div class="k">土曜<input type="radio" name="cls" value="子ども" ${back ? 'checked' : ''}></div><b style="font-size:22px">子ども</b></label>
   </fieldset>
   <div class="actions" style="margin-top:20px"><button class="btn" type="submit">登録する</button></div>
   </form>
@@ -468,6 +478,7 @@ function registerView() {
 
 function pendingView(st) {
   return `<div class="page"><div class="top"><div><img src="logo.svg" alt="AOTO ART"><div class="place">芸術教室 ─ 芦屋</div></div></div>
+  ${sibBar()}
   <div class="hero"><div class="eyebrow">THANK YOU</div><div style="font-size:18px;font-weight:700;line-height:1.6">${esc(st.name)} さんの登録を受け付けました</div>
   <div style="font-size:13px;line-height:1.8;color:var(--navy-muted)">先生が確認すると使えるようになります。しばらくお待ちください。</div></div>
   <div class="actions"><button class="btn line" data-act="reload">もう一度読み込む</button></div></div>`;
@@ -860,7 +871,7 @@ function onClick(e) {
     return;
   }
   if (act === 'cancel') {
-    if (!confirm(jp(b.dataset.date) + ' の欠席連絡を取り消して、出席にしますか?')) return;
+    if (!confirm(whose(student()) + jp(b.dataset.date) + ' の欠席連絡を取り消して、出席にしますか?')) return;
     busy(b, async () => { S.me = await api('cancelAbsence', { studentId: student().id, date: b.dataset.date }); toast('出席に戻しました'); render(); });
     return;
   }
@@ -929,7 +940,7 @@ function onSubmit(e) {
     } else if (act === 'absent') {
       const date = fd.get('date');
       if (!date) { toast('欠席する日を選んでください', true); return; }
-      const msg = date > S.me.today ? `${jp(date)} を欠席連絡します。お休みした1回分は次回以降に回ります。` : `${jp(date)} は当日のご連絡のため、次回に回すことができません。欠席連絡しますか?`;
+      const msg = date > S.me.today ? `${whose(student())}${jp(date)} を欠席連絡します。お休みした1回分は次回以降に回ります。` : `${whose(student())}${jp(date)} は当日のご連絡のため、次回に回すことができません。欠席連絡しますか?`;
       if (!confirm(msg)) return;
       S.me = await api('absent', { studentId: student().id, date, memo: fd.get('memo') });
       toast('欠席連絡を受け付けました');
