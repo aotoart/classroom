@@ -1,5 +1,5 @@
 /* AOTO教室アプリ(芦屋)の見た目
-   1 色と土台 / 2 共通の部品 / 3 生徒の画面 / 4 作品集 / 5 先生の画面 / 6 子どもクラスの配色
+   1 色と土台 / 2 共通の部品 / 3 生徒の画面 / 4 作品集 / 5 先生の画面 / 6 子どもクラスの配色 / 7 小さいスマホ
    文字の大きさは 12 / 14 / 16 / 20 / 28 / 40 / 54px の7種類だけを使う */
 
 /* ───────── 1 色と土台 ───────── */
@@ -77,7 +77,6 @@ body.busy::before { content: ''; position: fixed; top: 0; left: 0; right: 0; hei
 .sbtn.out { background: #fff; color: var(--ink); border: 1px solid var(--line2); }
 .sbtn.txt { background: transparent; color: var(--muted); min-width: 0; text-decoration: underline; font-weight: 500; }
 .btn:disabled, .sbtn:disabled { opacity: .5; }
-.btns { display: flex; gap: 6px; flex-shrink: 0; }
 .actions { margin-top: auto; padding: 16px 16px 8px; }
 .dark .actions { padding: 10px 16px 4px; }
 
@@ -96,7 +95,6 @@ body.busy::before { content: ''; position: fixed; top: 0; left: 0; right: 0; hei
 .item.gone .d b { text-decoration: line-through; }
 .item.gone .st { color: var(--gone); }
 .list.tight .item { min-height: 50px; padding-top: 4px; padding-bottom: 4px; }
-.list.tight .item:has(> .btns) { min-height: 47px; padding-top: 3px; padding-bottom: 3px; }
 .list.tight .ab { font-size: 12px; color: var(--muted); flex-shrink: 0; }
 .empty { padding: 20px 18px; font-size: 14px; color: var(--muted); }
 .tag { font-size: 12px; font-weight: 700; letter-spacing: .06em; border: 1px solid currentColor; border-radius: 3px; padding: 1px 5px; vertical-align: 2px; margin-left: 4px; }
@@ -119,12 +117,14 @@ body.busy::before { content: ''; position: fixed; top: 0; left: 0; right: 0; hei
 
 /* 選ぶカード(日付・クラス・送る相手) */
 .pick { margin: 0 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; border: none; padding: 0; }
+/* 欠席する日は、押しやすい大きなカードにする */
+.pick.days label { min-height: clamp(96px, 24vh, 190px); justify-content: space-between; }
+.pick.days b { font-size: 40px; }
 .pick.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .pick label { border-radius: 6px; background: #fff; border: 1px solid var(--line2); padding: 16px; display: flex; flex-direction: column; gap: 8px; cursor: pointer; }
 .pick .k { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; letter-spacing: .16em; color: var(--muted); }
 .pick input { width: 20px; height: 20px; margin: 0; accent-color: var(--blue); }
 .pick b { font-size: 28px; font-weight: 700; letter-spacing: -.02em; line-height: 1; }
-.pick span.w { font-size: 12px; font-weight: 600; letter-spacing: .12em; }
 .pick label:has(input:checked) { background: var(--ink); color: #fff; border-color: var(--ink); }
 .pick label:has(input:checked) .k { color: var(--pale); }
 .dark .pick label { background: transparent; border-color: var(--navy-line); color: #fff; }
@@ -162,7 +162,7 @@ body.busy::before { content: ''; position: fixed; top: 0; left: 0; right: 0; hei
 
 /* 紺の大きな枠 */
 .hero { margin: 0 16px; background: var(--ink); color: #fff; border-radius: 6px; padding: 22px 22px 20px; display: flex; flex-direction: column; gap: 14px; }
-.hero.home { padding: 16px 20px; gap: 12px; }
+.hero.home { padding: 22px 20px; gap: 16px; }
 .hero.home .bigdate em { margin-left: auto; font-style: normal; font-size: 14px; white-space: nowrap; }
 .hero .task { font-size: 20px; font-weight: 700; line-height: 1.4; }
 .hero .lead { font-size: 20px; font-weight: 700; line-height: 1.6; }
@@ -183,36 +183,32 @@ body.busy::before { content: ''; position: fixed; top: 0; left: 0; right: 0; hei
 .fee.warn { border-left-color: var(--warn); background: var(--warn-soft); color: #7A2F0A; }
 
 /* メニューと外部リンク */
-.menu { margin: 12px 16px 0; background: #fff; border-radius: 6px; display: flex; flex-direction: column; }
-.menu a { text-decoration: none; color: var(--ink); padding: 0 18px; min-height: 49px; display: flex; align-items: center; gap: 14px; border-bottom: 1px solid var(--line); }
+.menu { flex-grow: 1; max-height: 216px; margin: 12px 16px 0; background: #fff; border-radius: 6px; display: flex; flex-direction: column; }
+.menu a { flex: 1; text-decoration: none; color: var(--ink); padding: 0 18px; min-height: 49px; display: flex; align-items: center; gap: 14px; border-bottom: 1px solid var(--line); }
 .menu a:last-child { border-bottom: none; }
 .menu .no { font-size: 12px; font-weight: 700; color: var(--blue); width: 22px; }
 .menu .t { flex-grow: 1; font-size: 16px; font-weight: 700; }
 .links { margin: 12px 16px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.links a { text-decoration: none; word-break: keep-all; color: var(--ink); background: #fff; border-radius: 6px; min-height: 48px; padding: 6px 8px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; font-weight: 700; line-height: 1.35; }
+.links a { text-decoration: none; word-break: keep-all; color: var(--ink); background: #fff; border-radius: 6px; min-height: 56px; padding: 6px 8px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; font-weight: 700; line-height: 1.35; }
 .links a svg { flex-shrink: 0; }
-.foot.home { padding: 8px 24px 0; align-items: center; }
+.foot.home { padding: 6px 24px 0; align-items: center; }
 .foot.home a { color: var(--muted); font-size: 12px; padding: 10px 0; }
 .foot.home .tel { color: var(--ink); font-size: 16px; letter-spacing: .03em; text-decoration: none; margin: 0 auto; }
-.foot.home a + .tel { margin: 0; }
 
-/* レッスン日の月 */
-.month { padding: 8px 24px 12px; display: flex; justify-content: space-between; align-items: flex-end; }
-.month b { font-size: 40px; font-weight: 700; letter-spacing: -.03em; line-height: 1; }
-.month b span { font-size: 16px; font-weight: 600; letter-spacing: .14em; color: var(--muted); margin-left: 8px; }
+/* レッスン日: 行の高さは、回数に合わせて画面いっぱいに広がる */
+.lessons .item { min-height: clamp(56px, calc((100vh - 170px - var(--x)) / var(--n)), 120px); padding-top: 6px; padding-bottom: 6px; }
+.lessons .item .d { width: 80px; }
+.lessons .item .d b { letter-spacing: -.02em; }
 
-/* 課題 */
-.card { margin: 0 16px; background: #fff; border-radius: 6px; overflow: hidden; }
-.card .head { background: var(--blue); color: #fff; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
-.card .head .pill { align-self: flex-start; font-size: 12px; font-weight: 700; letter-spacing: .14em; color: var(--ink); background: #fff; border-radius: 3px; padding: 4px 8px; }
-.card .head b { font-size: 40px; font-weight: 700; letter-spacing: -.03em; line-height: 1; }
-.card .head span { font-size: 14px; font-weight: 600; letter-spacing: .12em; color: var(--pale2); }
-.card .head .tt { font-size: 20px; font-weight: 700; }
-.card .head .cat { align-self: flex-start; font-size: 12px; font-weight: 700; letter-spacing: .1em; color: #fff; border: 1px solid rgba(255,255,255,.6); border-radius: 3px; padding: 3px 8px; margin-top: 2px; }
-.card .head .cat.tone-a { background: var(--paint-a); border-color: var(--paint-a); }
-.card .head .cat.tone-b { background: var(--paint-b); border-color: var(--paint-b); }
-.card .head .cat.tone-c { background: var(--paint-c); border-color: var(--paint-c); color: var(--ink); }
-.card .in { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; font-size: 14px; line-height: 1.7; color: var(--text); }
+/* 子どもクラスの課題(押すと内容と持ち物が開く) */
+.lesson { border-bottom: 1px solid var(--line); }
+.lesson:last-child { border-bottom: none; }
+.lesson > summary { list-style: none; border-bottom: none; }
+.lesson > summary::-webkit-details-marker { display: none; }
+.lesson .dn { flex-shrink: 0; color: var(--gone); transition: transform .15s; }
+.lesson[open] .dn { transform: rotate(180deg); }
+.lesson .in { margin: 0 14px 16px; padding: 12px 14px; background: var(--soft); border-radius: 6px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.7; color: var(--text); }
+.lesson .chips i { background: #fff; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chips em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--muted); align-self: center; }
 .chips i { font-style: normal; font-size: 12px; font-weight: 700; color: var(--blue-d); background: var(--soft); border-radius: 3px; padding: 5px 8px; }
@@ -222,6 +218,10 @@ body.busy::before { content: ''; position: fixed; top: 0; left: 0; right: 0; hei
 .wgrid a { position: relative; aspect-ratio: 1; background: var(--line); border-radius: 3px; overflow: hidden; display: block; }
 .wgrid img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .wgrid span { position: absolute; left: 6px; bottom: 5px; font-size: 12px; font-weight: 700; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+/* これから写真が入る枠 */
+.wstart { padding: 24px 24px 14px; font-size: 20px; font-weight: 700; }
+.wgrid i { aspect-ratio: 1; border: 1.5px dashed var(--pale2); border-radius: 3px; }
+.wgrid .add { display: flex; align-items: center; justify-content: center; border: 1.5px dashed var(--pale); background: #fff; color: var(--blue); }
 .shot { margin: 0 16px; background: var(--ink); border-radius: 6px; overflow: hidden; display: flex; align-items: center; justify-content: center; min-height: 240px; }
 .shot img { display: block; max-width: 100%; max-height: 72vh; }
 .shotnav { margin: 4px 16px 0; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
@@ -329,20 +329,33 @@ body.busy::before { content: ''; position: fixed; top: 0; left: 0; right: 0; hei
 
 /* ───────── 6 子どもクラスの配色(生徒の画面だけ、少しやわらかく) ───────── */
 body.kids { font-family: 'Archivo', 'Zen Maru Gothic', 'Zen Kaku Gothic New', system-ui, sans-serif; }
-.kids .hero, .kids .menu, .kids .notices, .kids .list, .kids .card, .kids .links a, .kids .box, .kids .pick label,
+.kids .hero, .kids .menu, .kids .notices, .kids .list, .kids .links a, .kids .box, .kids .pick label,
 .kids .field input, .kids .field textarea, .kids .shot, .kids .photo { border-radius: 16px; }
-.kids .wgrid a { border-radius: 10px; }
+.kids .wgrid a, .kids .wgrid i, .kids .lesson .in { border-radius: 10px; }
 .kids .btn, .kids .sbtn, .kids .chips i { border-radius: 999px; }
-.kids .menu a { min-height: 46px; }
-.kids .menu a:nth-child(1) .no, .kids .menu a:nth-child(5) .no { color: var(--ink-a); }
+.kids .menu a:nth-child(1) .no { color: var(--ink-a); }
 .kids .menu a:nth-child(2) .no { color: var(--ink-c); }
 .kids .menu a:nth-child(3) .no { color: var(--ink-b); }
 .kids .nitem i.new { background: var(--paint-a); }
 /* 絵の具の3色の点 */
-.kids .hero .eyebrow::after, .kids .notices .nhead b::after, .kids .card .head .pill::after {
+.kids .hero .eyebrow::after, .kids .notices .nhead b::after {
   content: ''; display: inline-block; width: 34px; height: 8px; margin-left: 10px; vertical-align: 1px;
   background: radial-gradient(circle at 4px 4px, var(--paint-a) 3.5px, transparent 4px),
               radial-gradient(circle at 16px 4px, var(--paint-c) 3.5px, transparent 4px),
               radial-gradient(circle at 28px 4px, var(--paint-b) 3.5px, transparent 4px);
 }
-.kids .card .head .pill::after { width: 32px; margin-left: 8px; }
+
+/* 未納の案内が出ているときは、ほかを少し詰めて1画面に収める */
+.page:has(.notices .fee) .hero.home { padding: 14px 20px; gap: 10px; }
+.page:has(.notices .fee) .menu a { min-height: 44px; }
+.page:has(.notices .fee) .links a { min-height: 46px; }
+
+/* ───────── 7 小さいスマホ(1画面に収める) ───────── */
+@media (max-height: 640px) {
+  .hero.home { padding: 14px 20px; gap: 10px; }
+  .menu a { min-height: 44px; }
+  .links a { min-height: 46px; }
+  .notices { padding: 10px 16px 2px; }
+  .notices .nhead { margin-bottom: 6px; }
+  .wgrid i:nth-child(n+7) { display: none; }
+}

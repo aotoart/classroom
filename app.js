@@ -25,6 +25,7 @@ const I = {
   web: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#004796" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg>',
   insta: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#004796" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="#004796"/></svg>',
   event: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#004796" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
+  cal: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>',
   cam: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
 };
 
@@ -115,10 +116,8 @@ async function render() {
   }
   const st = student();
   if (st.status === '承認待ち') return view(pendingView(st));
-  if (name === 'lessons') return view(lessonsView(st));
-  if (name === 'absence') return view(absenceView(st, arg));
-  if (name === 'calendar') return view(calendarView(st));
-  if (name === 'tasks') return view(tasksView(st));
+  if (name === 'lessons' || name === 'tasks') return view(lessonsView(st));
+  if (name === 'absence') return view(absenceView(st));
   if (name === 'notices') return view(noticesView());
   if (['works', 'work', 'works-new', 'works-edit'].includes(name)) return renderWorks(st, name, arg);
   if (name === 'register') return view(registerView());
@@ -151,7 +150,7 @@ function noticeBox(st) {
   const read = readSet();
   return `<section class="notices"><div class="nhead"><b>お知らせ</b>${list.length ? `<a href="#notices">すべて見る</a>` : ''}</div>
   ${fee}
-  ${list.slice(0, student().cls === '子ども' ? 1 : 2).map(n => `<a class="nitem" href="#notices"><i class="${read.has(n.id) ? '' : 'new'}" aria-label="${read.has(n.id) ? '' : '未読'}"></i><span class="nd">${n.date ? md(n.date) : ''}</span><span class="nt">${esc(n.title || n.body)}</span></a>`).join('')}
+  ${list.slice(0, 2).map(n => `<a class="nitem" href="#notices"><i class="${read.has(n.id) ? '' : 'new'}" aria-label="${read.has(n.id) ? '' : '未読'}"></i><span class="nd">${n.date ? md(n.date) : ''}</span><span class="nt">${esc(n.title || n.body)}</span></a>`).join('')}
   </section>`;
 }
 
@@ -159,10 +158,11 @@ function noticesView() {
   const list = S.me.notices || [];
   const read = readSet();
   markRead(list.map(n => n.id));
+  const both = new Set(studs().map(s => s.cls)).size > 1;
   return `<div class="page">${sub('NEWS', 'お知らせ')}
   <div class="list">${list.length ? list.map(n => `<div class="item" style="align-items:flex-start">
     <div class="body" style="display:flex;flex-direction:column;gap:6px">
-      <div style="font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center">${n.date ? jp(n.date) : ''}${read.has(n.id) ? '' : '<span class="tag blue">NEW</span>'}${n.target !== '全員' ? `<span>${esc(n.target)}クラス</span>` : ''}</div>
+      <div style="font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center">${n.date ? jp(n.date) : ''}${read.has(n.id) ? '' : '<span class="tag blue">NEW</span>'}${both && n.target !== '全員' ? `<span>${esc(n.target)}クラス</span>` : ''}</div>
       ${n.title ? `<div class="name">${esc(n.title)}</div>` : ''}
       ${n.body ? `<div style="font-size:14px;line-height:1.8;color:var(--text);white-space:pre-wrap">${esc(n.body)}</div>` : ''}
     </div></div>`).join('') : '<div class="empty">お知らせはありません。</div>'}</div>
@@ -186,137 +186,81 @@ function homeView(st) {
   </div>
   ${noticeBox(st)}
   <nav class="menu">
-    <a href="#lessons"><span class="no">01</span><span class="t">レッスン日</span>${I.arrow}</a>
+    <a href="#lessons"><span class="no">01</span><span class="t">${st.cls === '子ども' ? 'レッスン日とかだい' : 'レッスン日'}</span>${I.arrow}</a>
     <a href="#absence"><span class="no">02</span><span class="t">欠席連絡</span>${I.arrow}</a>
-    ${st.cls === '子ども' ? `<a href="#tasks"><span class="no">03</span><span class="t">課題を見る</span>${I.arrow}</a>` : ''}
-    <a href="#works"><span class="no">${st.cls === '子ども' ? '04' : '03'}</span><span class="t">MY作品集</span>${I.arrow}</a>
-    <a href="#calendar"><span class="no">${st.cls === '子ども' ? '05' : '04'}</span><span class="t">自分のカレンダーに登録</span>${I.arrow}</a>
+    <a href="#works"><span class="no">03</span><span class="t">MY作品集</span>${I.arrow}</a>
     ${me.isStaff ? `<a href="#staff"><span class="no">★</span><span class="t">先生の画面</span>${I.arrow}</a>` : ''}
   </nav>
   ${links.length ? `<div class="links">${links.map(([u, t, i]) => `<a href="#" data-act="open" data-url="${esc(u)}">${i}<span>${t}</span></a>`).join('')}</div>` : ''}
-  <div class="foot home">${!S.demoOn && me.students.some(s => s.cls === '子ども') ? '<a href="#register">きょうだいを追加する</a>' : ''}${set.phone ? `<a class="tel" href="tel:${esc(set.phone)}">TEL ${esc(set.phone)}</a>` : ''}</div>
+  <div class="foot home">${set.phone ? `<a class="tel" href="tel:${esc(set.phone)}">TEL ${esc(set.phone)}</a>` : ''}</div>
   </div>`;
 }
 
-function lessonRow(st, r) {
-  const today = S.me.today;
-  if (r.absent === '前日まで') {
-    return `<div class="item gone"><div class="d"><b>${dd(r.date)}</b><span>${dow(r.date)}</span></div>
-    <div class="body"><div class="st">欠席連絡済み</div><div class="sm">1回分を次回に回します</div></div>
-    ${r.date > today ? `<button class="sbtn txt" data-act="cancel" data-date="${r.date}">取り消す</button>` : ''}</div>`;
+function lessonRow(st, r, open) {
+  const d = `<div class="d"><b>${md(r.date)}</b><span>${dow(r.date)}</span></div>`;
+  const kids = st.cls === '子ども';
+  const task = kids && r.title ? `<div class="name">${r.cat ? `<span class="cat2 ${catTone(r.cat)}">${esc(r.cat)}</span>` : ''}${esc(r.title)}</div>` : '';
+  if (r.absent) {
+    const early = r.absent === '前日まで';
+    return `<div class="item gone">${d}<div class="body">${task}<div class="st">${early ? '欠席・次回へ' : '当日欠席'}</div></div>
+    ${early && r.date > S.me.today ? `<button class="sbtn txt" data-act="cancel" data-date="${r.date}">取り消す</button>` : ''}</div>`;
   }
-  if (r.absent === '当日') {
-    return `<div class="item gone"><div class="d"><b>${dd(r.date)}</b><span>${dow(r.date)}</span></div>
-    <div class="body"><div class="st">当日のご欠席</div><div class="sm">次回に回すことはできません</div></div></div>`;
-  }
-  return `<div class="item"><div class="d"><b>${dd(r.date)}</b><span>${dow(r.date)}</span></div>
-  <div class="body"><div class="st">出席予定</div><div class="sm">${time(r)}</div></div>
-  <a class="sbtn out" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="#absence/${r.date}">欠席連絡</a></div>`;
+  if (!kids) return `<div class="item">${d}<div class="body"><div class="name">${time(r)}</div></div></div>`;
+  const body = `<div class="body">${task}<div class="sm">${time(r)}</div></div>`;
+  if (!r.body && !r.bring) return `<div class="item">${d}${body}</div>`;
+  // 次回ははじめから開いておく。その先は押すと開き、前のものは閉じる
+  return `<details class="lesson" name="lesson" ${open ? 'open' : ''}><summary class="item">${d}${body}${I.down}</summary>
+  <div class="in">${r.body ? `<div>${esc(r.body)}</div>` : ''}${chips(r.bring)}</div></details>`;
 }
 
+// 行の高さは、回数に合わせて画面いっぱいに広がる(--n=回数、--x=開いている内容の高さ)
 function lessonsView(st) {
-  const groups = {};
-  st.upcoming.forEach(r => { (groups[r.date.slice(0, 7)] = groups[r.date.slice(0, 7)] || []).push(r); });
-  const keys = Object.keys(groups);
-  return `<div class="page">${sub('SCHEDULE', 'レッスン日', '#', whoTag(st, esc(st.cls) + 'クラス'))}
-  ${keys.length ? keys.map(k => {
-    const rows = groups[k];
-    return `<div class="month"><b>${Number(k.slice(5))}<span>${MONTH_EN[Number(k.slice(5)) - 1]}</span></b>
-    <div style="font-size:14px;font-weight:700"><span style="color:var(--blue)">${rows.filter(r => !r.absent).length}</span> / ${rows.length} 回 出席予定</div></div>
-    <div class="list tight">${rows.map(r => lessonRow(st, r)).join('')}</div>`;
-  }).join('<div style="height:12px"></div>') : `<div class="list"><div class="empty">レッスン日はまだお知らせしていません。</div></div>`}
-  <p class="note">前日までにご連絡いただくと、お休みした1回分を次回以降に回せます。<br>恐れ入りますが、当日のご連絡は次回に回すことができません。</p>
+  const rows = st.upcoming, next = rows.find(r => !r.absent), kids = st.cls === '子ども';
+  const x = kids && next && (next.body || next.bring) ? 110 : 0;
+  return `<div class="page">${sub('SCHEDULE', kids ? 'レッスン日とかだい' : 'レッスン日', '#', whoTag(st))}
+  <div class="list lessons" style="--n:${rows.length || 1};--x:${x}px">${rows.map(r => lessonRow(st, r, r === next)).join('')
+    || '<div class="empty">レッスン日はまだお知らせしていません。</div>'}</div>
+  ${next ? `<div class="pad" style="margin-top:16px"><button class="btn line" data-act="cal">${I.cal}スマホのカレンダーに登録</button></div>` : ''}
   </div>`;
 }
 
-function absenceView(st, arg) {
+// レッスン日が自動で入るカレンダー。iPhoneかどうかで開く先を変える
+function openCalendar() {
+  const feed = CONFIG.API_URL.replace(/^https?:/, 'webcal:') + '?feed=' + encodeURIComponent(student().calKey);
+  openUrl(/iPhone|iPad|Macintosh/.test(navigator.userAgent) ? feed : 'https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(feed));
+}
+
+const RULE = '<p class="note">前日までにご連絡いただくと、お休みした1回分を次回以降に回せます。</p>';
+
+function absenceView(st) {
   const cands = st.upcoming.filter(r => !r.absent).slice(0, 4);
   if (!cands.length) {
     return `<div class="page">${sub('ABSENCE', '欠席連絡', '#', whoTag(st))}<div class="list"><div class="empty">欠席連絡できるレッスン日がありません。</div></div></div>`;
   }
-  // 日を押して来たときだけ選んでおく(押しまちがいを防ぐため、はじめは選ばない)
-  const sel = cands.find(r => r.date === arg) ? arg : '';
-  return `<div class="page">${sub('ABSENCE', '欠席連絡', '#lessons', whoTag(st))}
+  return `<div class="page">${sub('ABSENCE', '欠席連絡', '#', whoTag(st))}
   <form data-act="absent" class="fill">
   <div class="label" style="padding-top:10px">欠席する日を選んでください</div>
-  <fieldset class="pick"><legend class="vh">欠席する日</legend>
-  ${cands.map((r, i) => `<label><div class="k"><span>${i === 0 ? 'NEXT' : ''}</span><input type="radio" name="date" value="${r.date}" ${r.date === sel ? 'checked' : ''}></div>
-    <b>${md(r.date)}</b><span class="w">${dow(r.date)}</span></label>`).join('')}
+  <fieldset class="pick days"><legend class="vh">欠席する日</legend>
+  ${cands.map(r => `<label><div class="k">${dow(r.date)}<input type="radio" name="date" value="${r.date}"></div><b>${md(r.date)}</b></label>`).join('')}
   </fieldset>
-  <div id="absinfo">${sel ? absInfo(st, sel) : `<p class="note">前日までにご連絡いただくと、お休みした1回分を次回以降に回せます。<br>恐れ入りますが、当日のご連絡は次回に回すことができません。</p>`}</div>
+  <div id="absinfo">${RULE}</div>
   <div class="actions"><button class="btn" type="submit">欠席連絡する</button></div>
   </form></div>`;
 }
 
-function absInfo(st, date) {
-  if (date > S.me.today) {
-    return `<div class="box"><div class="h">${I.check}前日までのご連絡です。お休みした1回分は次回以降に回ります。</div></div>`;
-  }
-  return `<div class="box warn"><div class="h">当日のご連絡です</div>
-  <div style="font-size:12px;line-height:1.7">恐れ入りますが、当日のご連絡は次回に回すことができません。</div></div>`;
+// 当日を選んだときだけ、次回に回せないことを伝える
+function absInfo(date) {
+  if (date > S.me.today) return RULE;
+  return '<div class="box warn"><div class="h">当日のご連絡は、次回に回せません。</div></div>';
 }
 
-function calendarView(st) {
-  const set = CONFIG.API_URL;
-  const feed = set.replace(/^https?:/, 'webcal:') + '?feed=' + encodeURIComponent(st.calKey);
-  const rows = st.upcoming.filter(r => !r.absent).slice(0, 6);
-  return `<div class="page">${sub('CALENDAR', '自分のカレンダーに登録', '#', whoTag(st))}
-  <div class="hero" style="background:var(--blue)">
-    <div class="eyebrow" style="color:var(--pale2)">RECOMMENDED</div>
-    <div style="font-size:20px;font-weight:700;line-height:1.5">一度の登録で、レッスン日が自動で入る</div>
-    <div style="font-size:12px;line-height:1.7;color:#E1E8FC">先生がレッスン日を登録すると自動で追加され、欠席連絡をした日は自動で消えます。</div>
-    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
-      <button class="sbtn" style="background:#fff;color:var(--ink);min-height:48px" data-act="open" data-url="${esc(feed)}">iPhone</button>
-      <button class="sbtn" style="background:#fff;color:var(--ink);min-height:48px" data-act="open" data-url="${esc('https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(feed))}">Googleカレンダー</button>
-    </div>
-  </div>
-  <div class="label">1回ずつ追加する場合</div>
-  <div class="list tight">${rows.length ? rows.map(r => {
-    const g = 'https://calendar.google.com/calendar/render?action=TEMPLATE&ctz=Asia/Tokyo'
-      + '&text=' + encodeURIComponent('AOTO Art ' + st.cls + 'クラス')
-      + '&dates=' + r.date.replace(/-/g, '') + 'T' + r.start.replace(':', '').padStart(4, '0') + '00/' + r.date.replace(/-/g, '') + 'T' + r.end.replace(':', '').padStart(4, '0') + '00';
-    const ics = CONFIG.API_URL + '?ics=1&cls=' + encodeURIComponent(st.cls) + '&date=' + r.date;
-    return `<div class="item"><div class="body" style="font-size:20px;font-weight:700">${md(r.date)} <span style="font-size:12px;letter-spacing:.12em;color:var(--muted)">${dow(r.date)}</span></div>
-    <div class="btns"><button class="sbtn out" data-act="open" data-url="${esc(ics)}">iPhone</button><button class="sbtn out" data-act="open" data-url="${esc(g)}">Google</button></div></div>`;
-  }).join('') : `<div class="empty">登録できるレッスン日がありません。</div>`}</div>
-  <p class="note">前日の夕方にはLINEでもお知らせします。</p></div>`;
-}
-
-const chips = bring => bring ? `<div class="chips"><em>持ち物</em>${bring.split(/[、,・]/).map(b => b.trim()).filter(Boolean).map(b => `<i>${esc(b)}</i>`).join('')}</div>` : '';
+const chips = bring => bring ? `<div class="chips"><em>もちもの</em>${bring.split(/[、,・]/).map(b => b.trim()).filter(Boolean).map(b => `<i>${esc(b)}</i>`).join('')}</div>` : '';
 
 // 分類ごとの色(絵画・工作は固定、ほかは名前から決める)
 function catTone(cat) {
   if (/絵|画|デッサン|水彩/.test(cat)) return 'tone-a';
   if (/工作|粘土|立体|造形/.test(cat)) return 'tone-b';
   return ['tone-a', 'tone-b', 'tone-c'][[...cat].reduce((n, c) => n + c.charCodeAt(0), 0) % 3];
-}
-
-function tasksView(st) {
-  const first = st.upcoming.find(r => !r.absent);
-  const t = S.me.today;
-  const y = Number(t.slice(0, 4)), m = Number(t.slice(5, 7));
-  const months = [[y, m], m === 12 ? [y + 1, 1] : [y, m + 1]].map(([yy, mm]) => `${yy}-${String(mm).padStart(2, '0')}`);
-  const section = (key, i) => {
-    const rows = st.upcoming.filter(r => r.date.slice(0, 7) === key && r !== first);
-    const mon = Number(key.slice(5));
-    return `<div class="label">${MONTH_EN[mon - 1]} / ${i === 0 ? '今月' : '来月'}(${mon}月)の課題</div>
-    <div class="list">${rows.length ? rows.map(r => `
-      <div class="item" style="align-items:flex-start${r.absent ? ';color:var(--gone)' : ''}"><div class="d"><b style="font-size:20px">${md(r.date)}</b><span>${dow(r.date)}</span></div>
-      <div class="body" style="display:flex;flex-direction:column;gap:6px">
-        <div class="name" style="font-size:${i === 0 ? 16 : 14}px">${r.cat ? `<span class="cat2 ${catTone(r.cat)}">${esc(r.cat)}</span>` : ''}${esc(r.title || '未定')}${r.absent ? '<span class="tag blue">欠席連絡済み</span>' : ''}</div>
-        <div style="font-size:14px;line-height:1.7;color:${r.body ? 'var(--text)' : 'var(--muted)'}">${r.body ? esc(r.body) : '内容は決まり次第お知らせします'}</div>
-        ${chips(r.bring)}
-      </div></div>`).join('') : `<div class="empty">${i === 0 ? '今月これからの課題はありません。' : 'まだ登録されていません。'}</div>`}</div>`;
-  };
-  return `<div class="page">${sub('ASSIGNMENTS', '子どもクラスの課題', '#', whoTag(st))}
-  ${first ? `<div class="card"><div class="head"><div class="pill">NEXT</div>
-    <div style="display:flex;align-items:baseline;gap:10px"><b>${md(first.date)}</b><span>${dow(first.date)} ${time(first)}</span></div>
-    ${first.cat ? `<div class="cat ${catTone(first.cat)}">${esc(first.cat)}</div>` : ''}<div class="tt">${esc(first.title || '課題はまだ決まっていません')}</div></div>
-    ${first.body || first.bring ? `<div class="in">${first.body ? `<div>${esc(first.body)}</div>` : ''}${chips(first.bring)}</div>` : ''}</div>`
-    : `<div class="list"><div class="empty">課題はまだ登録されていません。</div></div>`}
-  ${months.map(section).join('')}
-  <div style="height:24px"></div>
-  </div>`;
 }
 
 // ───────── 作品集 ─────────
@@ -373,7 +317,7 @@ function shrink(file) {
 }
 
 const ymd = s => `${s.slice(0, 4)}年${jp(s)}`;
-const worksNote = `<p class="note">作品の写真は、このスマホの中だけに保存されます。教室や先生には送られません。<br>機種変更やLINEの入れ直しで消えることがあるので、大切な作品は写真アプリにも残しておいてください。</p>`;
+const worksNote = `<p class="note">写真は、このスマホの中だけに保存されます。<br>機種変更などで消えることがあるので、大切な作品は写真アプリにも残してください。</p>`;
 
 async function renderWorks(st, name, arg) {
   try {
@@ -390,22 +334,19 @@ async function renderWorks(st, name, arg) {
   }
 }
 
+// 9枚になるまでは、これから写真が入る枠を見せる
+const frames = n => '<i></i>'.repeat(Math.max(0, 9 - n));
+
 function worksView(st, list) {
   const years = {};
   list.forEach(w => { (years[w.date.slice(0, 4)] = years[w.date.slice(0, 4)] || []).push(w); });
-  const head = sub('MY PORTFOLIO', 'MY作品集', '#', `<div style="font-size:12px;color:var(--muted);padding-right:8px">${esc(st.name)} さん</div>`);
-  if (!list.length) {
-    return `<div class="page">${head}
-    <div class="hero"><div class="eyebrow">MY WORKS</div>
-      <div class="lead">自分の作品を、ここに貯めておけます</div>
-      <div class="lead2">作品ができたら写真を撮って追加してください。タイトルやひとことも残せます。使うかどうかは自由です。</div></div>
-    <div class="pad" style="margin-top:16px"><a class="btn" href="#works-new">作品を追加する</a></div>
-    ${worksNote}</div>`;
-  }
+  const head = sub('MY PORTFOLIO', 'MY作品集', '#', whoTag(st));
   return `<div class="page">${head}
   <div class="pad"><a class="btn" href="#works-new">作品を追加する</a></div>
+  ${list.length ? '' : `<div class="wstart">自分の作品集を作ろう</div>
+  <div class="wgrid"><a class="add" href="#works-new" aria-label="写真を選ぶ">${I.cam}</a>${frames(1)}</div>`}
   ${Object.keys(years).sort().reverse().map(y => `<div class="label">${y} ・ ${years[y].length}点</div>
-  <div class="wgrid">${years[y].map(w => `<a href="#work/${w.id}"><img src="${blobUrl(w.thumb)}" alt="${esc(w.title || md(w.date))}" loading="lazy"><span>${md(w.date)}</span></a>`).join('')}</div>`).join('')}
+  <div class="wgrid">${years[y].map(w => `<a href="#work/${w.id}"><img src="${blobUrl(w.thumb)}" alt="${esc(w.title || md(w.date))}" loading="lazy"><span>${md(w.date)}</span></a>`).join('')}${Object.keys(years).length === 1 ? frames(list.length) : ''}</div>`).join('')}
   ${worksNote}</div>`;
 }
 
@@ -816,8 +757,9 @@ function onClick(e) {
   const b = e.target.closest('[data-act]');
   if (!b || b.tagName === 'FORM') return;
   const act = b.dataset.act;
-  if (S.demoOn && (act === 'cancel' || (act === 'open' && /[?&](feed|ics)=/.test(b.dataset.url)))) { e.preventDefault(); toast('お試し表示では使えません'); return; }
+  if (S.demoOn && (act === 'cancel' || act === 'cal')) { e.preventDefault(); toast('お試し表示では使えません'); return; }
   if (act === 'open') { e.preventDefault(); openUrl(b.dataset.url); return; }
+  if (act === 'cal') { openCalendar(); return; }
   if (act === 'sel') { S.sel = Number(b.dataset.i); render(); return; }
   if (act === 'reload') { busy(b, async () => { S.me = await api('me'); render(); }); return; }
   if (act === 'day') { location.hash = 'staff/' + b.dataset.date; return; }
@@ -923,7 +865,7 @@ function onChange(e) {
     document.getElementById('wpt').hidden = true;
   }
   if (f.dataset.act === 'absent' && e.target.name === 'date') {
-    document.getElementById('absinfo').innerHTML = absInfo(student(), e.target.value);
+    document.getElementById('absinfo').innerHTML = absInfo(e.target.value);
   }
   if (f.dataset.act === 'broadcast' && e.target.name === 'target') {
     document.getElementById('bcq').innerHTML = quotaLine(S.msgInfo.quota, S.msgInfo.counts[e.target.value]);
@@ -960,8 +902,7 @@ function onSubmit(e) {
     } else if (act === 'absent') {
       const date = fd.get('date');
       if (!date) { toast('欠席する日を選んでください', true); return; }
-      const msg = date > S.me.today ? `${whose(student())}${jp(date)} を欠席連絡します。お休みした1回分は次回以降に回ります。` : `${whose(student())}${jp(date)} は当日のご連絡のため、次回に回すことができません。欠席連絡しますか?`;
-      if (!confirm(msg)) return;
+      if (!confirm(`${whose(student())}${jp(date)}を欠席にしますか?`)) return;
       S.me = await api('absent', { studentId: student().id, date });
       toast('欠席連絡を受け付けました');
       location.hash = 'lessons';
