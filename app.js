@@ -159,11 +159,11 @@ function noticesView() {
 
 function homeView(st) {
   const me = S.me, set = me.settings;
-  const next = st.upcoming.find(r => r.absent !== '前日まで');
+  const next = st.upcoming.find(r => !r.absent);
   const demo = S.demoOn ? `<div class="fee" style="margin:0 16px 12px">お試し表示です(先生だけに見えています)。欠席連絡などは送信されません。</div>` : '';
   const sibs = studs().length > 1 ? `<div class="sibs">${studs().map((s, i) =>
     `<button type="button" data-act="sel" data-i="${i}" aria-pressed="${i === S.sel}">${esc(s.name)}</button>`).join('')}</div>` : '';
-  const links = [[set.hp, '芸術教室HP', I.web], [set.instagram, 'Instagram', I.insta], [set.events, '展覧会・イベント', I.event]].filter(x => x[0]);
+  const links = [[set.hp, '芸術教室HP', I.web], [set.instagram, 'Instagram', I.insta], [set.events, '展覧会・<wbr>イベント', I.event]].filter(x => x[0]);
   return `<div class="page">
   <div class="top"><div><img src="logo.svg" alt="AOTO ART"><div class="place">芸術教室 ─ 芦屋</div></div>
   <div class="who">${esc(st.name)} さん<br>${esc(st.cls)}クラス</div></div>
@@ -199,7 +199,7 @@ function lessonRow(st, r) {
   }
   if (r.absent === '当日') {
     return `<div class="item gone"><div class="d"><b>${dd(r.date)}</b><span>${dow(r.date)}</span></div>
-    <div class="body"><div class="st">当日のご欠席</div><div class="sm">次回に回す対象外です</div></div></div>`;
+    <div class="body"><div class="st">当日のご欠席</div><div class="sm">次回に回すことはできません</div></div></div>`;
   }
   return `<div class="item"><div class="d"><b>${dd(r.date)}</b><span>${dow(r.date)}</span></div>
   <div class="body"><div class="st">出席予定</div><div class="sm">${time(r)}</div></div>
@@ -214,10 +214,10 @@ function lessonsView(st) {
   ${keys.length ? keys.map(k => {
     const rows = groups[k];
     return `<div class="month"><b>${Number(k.slice(5))}<span>${MONTH_EN[Number(k.slice(5)) - 1]}</span></b>
-    <div style="font-size:14px;font-weight:700"><span style="color:var(--blue)">${rows.filter(r => r.absent !== '前日まで').length}</span> / ${rows.length} 回 出席予定</div></div>
+    <div style="font-size:14px;font-weight:700"><span style="color:var(--blue)">${rows.filter(r => !r.absent).length}</span> / ${rows.length} 回 出席予定</div></div>
     <div class="list">${rows.map(r => lessonRow(st, r)).join('')}</div>`;
   }).join('<div style="height:12px"></div>') : `<div class="list"><div class="empty">レッスン日はまだお知らせしていません。</div></div>`}
-  <p class="note">前日までにご連絡いただくと、お休みした1回分を次回以降に回せます。<br>恐れ入りますが、当日のご連絡は対象外とさせていただいております。</p>
+  <p class="note">前日までにご連絡いただくと、お休みした1回分を次回以降に回せます。<br>恐れ入りますが、当日のご連絡は次回に回すことができません。</p>
   </div>`;
 }
 
@@ -226,17 +226,18 @@ function absenceView(st, arg) {
   if (!cands.length) {
     return `<div class="page">${sub('ABSENCE', '欠席連絡')}<div class="list"><div class="empty">欠席連絡できるレッスン日がありません。</div></div></div>`;
   }
-  const sel = cands.find(r => r.date === arg) ? arg : cands[0].date;
+  // 日を押して来たときだけ選んでおく(押しまちがいを防ぐため、はじめは選ばない)
+  const sel = cands.find(r => r.date === arg) ? arg : '';
   return `<div class="page">${sub('ABSENCE', '欠席連絡', '#lessons')}
   <form data-act="absent" style="display:flex;flex-direction:column;flex-grow:1">
-  <div class="label" style="padding-top:10px">欠席する日</div>
+  <div class="label" style="padding-top:10px">欠席する日を選んでください</div>
   <fieldset class="pick"><legend class="label" style="position:absolute;left:-9999px">欠席する日</legend>
-  ${cands.map((r, i) => `<label><div class="k">${i === 0 ? 'NEXT' : ''}<input type="radio" name="date" value="${r.date}" ${r.date === sel ? 'checked' : ''}></div>
+  ${cands.map((r, i) => `<label><div class="k"><span>${i === 0 ? 'NEXT' : ''}</span><input type="radio" name="date" value="${r.date}" ${r.date === sel ? 'checked' : ''}></div>
     <b>${md(r.date)}</b><span class="w">${dow(r.date)}</span></label>`).join('')}
   </fieldset>
-  <div id="absinfo">${absInfo(st, sel)}</div>
+  <div id="absinfo">${sel ? absInfo(st, sel) : ''}</div>
   <div class="field"><label for="memo">先生へのひとこと(任意)</label><textarea id="memo" name="memo" rows="3"></textarea></div>
-  <p class="note">前日までにご連絡いただくと、お休みした1回分を次回以降に回せます。<br>恐れ入りますが、当日のご連絡は対象外とさせていただいております。</p>
+  <p class="note">前日までにご連絡いただくと、お休みした1回分を次回以降に回せます。<br>恐れ入りますが、当日のご連絡は次回に回すことができません。</p>
   <div class="actions"><button class="btn" type="submit">欠席連絡する</button></div>
   </form></div>`;
 }
@@ -246,13 +247,13 @@ function absInfo(st, date) {
     return `<div class="box"><div class="h">${I.check}前日までのご連絡です。お休みした1回分は次回以降に回ります。</div></div>`;
   }
   return `<div class="box warn"><div class="h">当日のご連絡です</div>
-  <div style="font-size:12px;line-height:1.7">恐れ入りますが、当日のご連絡は対象外とさせていただいております。</div></div>`;
+  <div style="font-size:12px;line-height:1.7">恐れ入りますが、当日のご連絡は次回に回すことができません。</div></div>`;
 }
 
 function calendarView(st) {
   const set = CONFIG.API_URL;
   const feed = set.replace(/^https?:/, 'webcal:') + '?feed=' + encodeURIComponent(st.calKey);
-  const rows = st.upcoming.filter(r => r.absent !== '前日まで').slice(0, 6);
+  const rows = st.upcoming.filter(r => !r.absent).slice(0, 6);
   return `<div class="page">${sub('CALENDAR', '自分のカレンダーに登録')}
   <div class="hero" style="background:var(--blue)">
     <div class="eyebrow" style="color:var(--pale2)">RECOMMENDED</div>
@@ -285,7 +286,7 @@ function catTone(cat) {
 }
 
 function tasksView(st) {
-  const first = st.upcoming.find(r => r.absent !== '前日まで');
+  const first = st.upcoming.find(r => !r.absent);
   const t = S.me.today;
   const y = Number(t.slice(0, 4)), m = Number(t.slice(5, 7));
   const months = [[y, m], m === 12 ? [y + 1, 1] : [y, m + 1]].map(([yy, mm]) => `${yy}-${String(mm).padStart(2, '0')}`);
@@ -927,7 +928,8 @@ function onSubmit(e) {
       toast('お試し表示では送信されません');
     } else if (act === 'absent') {
       const date = fd.get('date');
-      const msg = date > S.me.today ? `${jp(date)} を欠席連絡します。お休みした1回分は次回以降に回ります。` : `${jp(date)} は当日のご連絡のため、次回に回す対象外となります。欠席連絡しますか?`;
+      if (!date) { toast('欠席する日を選んでください', true); return; }
+      const msg = date > S.me.today ? `${jp(date)} を欠席連絡します。お休みした1回分は次回以降に回ります。` : `${jp(date)} は当日のご連絡のため、次回に回すことができません。欠席連絡しますか?`;
       if (!confirm(msg)) return;
       S.me = await api('absent', { studentId: student().id, date, memo: fd.get('memo') });
       toast('欠席連絡を受け付けました');

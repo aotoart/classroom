@@ -68,7 +68,7 @@ button, input, textarea, select { font-family: inherit; }
 .menu .t { flex-grow: 1; font-size: 15px; font-weight: 700; }
 
 .links { margin: 0 16px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.links a { text-decoration: none; color: var(--ink); background: #fff; border-radius: 6px; min-height: 64px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; }
+.links a { text-decoration: none; word-break: keep-all; color: var(--ink); background: #fff; border-radius: 6px; min-height: 64px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 700; }
 .linkhead { margin: 20px 24px 10px; display: flex; justify-content: space-between; align-items: baseline; font-size: 10px; color: var(--muted); }
 .linkhead b { font-weight: 600; letter-spacing: .22em; }
 .foot { margin-top: auto; padding: 16px 24px 8px; display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
@@ -173,7 +173,7 @@ button, input, textarea, select { font-family: inherit; }
 .check input { width: 22px; height: 22px; accent-color: var(--blue); flex-shrink: 0; }
 .empty { padding: 20px 18px; font-size: 13px; color: var(--muted); }
 
-#toast { position: fixed; left: 50%; bottom: 88px; transform: translateX(-50%); background: var(--ink); color: #fff; font-size: 14px; font-weight: 700; padding: 12px 18px; border-radius: 6px; opacity: 0; pointer-events: none; transition: opacity .2s; max-width: 90vw; z-index: 10; }
+#toast { position: fixed; width: max-content; left: 50%; bottom: 88px; transform: translateX(-50%); background: var(--ink); color: #fff; font-size: 14px; font-weight: 700; padding: 12px 18px; border-radius: 6px; opacity: 0; pointer-events: none; transition: opacity .2s; max-width: 90vw; z-index: 10; }
 #toast.show { opacity: 1; }
 #toast.err { background: var(--warn); }
 .errorpage { padding: 60px 24px; display: flex; flex-direction: column; gap: 16px; }
